@@ -1,16 +1,16 @@
 'use client';
 import Link from 'next/link';
 import { useMemo } from 'react';
-import { fixturesFor, matchStatus, valueBets, dateKey } from '../../lib/engine';
+import { upcomingFixtures, matchStatus, valueBets, dateKey, dayLabel } from '../../lib/engine';
 import { useNow, Skeleton, ConfBadge, StatusTag } from './shared';
 
 export default function ValueBetsTab() {
   const now = useNow();
-  const key = now ? new Date(now).toDateString() : '';
-  const all = useMemo(() => (now ? [...fixturesFor(0, now), ...fixturesFor(1, now)] : []), [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const key = now ? dateKey(now) : '';
+  const all = useMemo(() => (now ? upcomingFixtures(now) : []), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!now) return <Skeleton />;
-  const bets = valueBets(all, now);
-  const today = dateKey(new Date(now));
+  const bets = valueBets(all, now).slice(0, 12);
+  const today = dateKey(now);
 
   return (
     <section aria-label="Top Value Bets">
@@ -21,7 +21,7 @@ export default function ValueBetsTab() {
       <div className="grid">
         {bets.map(({ m, x }) => (
           <Link key={m.id + x.key} href={'/match/' + m.id} className="card vb" aria-label={`${x.label} in ${m.home} vs ${m.away}`}>
-            <div className="row"><StatusTag st={matchStatus(m, now)} /><small>{m.lg}{m.key !== today ? ' · Tomorrow' : ''}</small></div>
+            <div className="row"><StatusTag st={matchStatus(m, now)} /><small>{m.lg}{m.key !== today ? ' · ' + dayLabel(m.key, now) : ''}</small></div>
             <div className="vb-m">{m.home} v {m.away}</div>
             <div className="row vb-b">
               <span className="vb-pick">{x.label}</span>
@@ -34,7 +34,7 @@ export default function ValueBetsTab() {
           </Link>
         ))}
       </div>
-      <p className="mu disc">Demo predictions for entertainment. Never bet more than you can afford to lose.</p>
+      <p className="mu disc">Real fixtures this week; odds and predictions come from our model, not a bookmaker. For entertainment only. Never bet more than you can afford to lose.</p>
     </section>
   );
 }
