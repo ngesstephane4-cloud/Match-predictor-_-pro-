@@ -1,5 +1,9 @@
 'use client';
 import {useState,useEffect} from 'react';
+import MatchesTab from '../components/v2/matches-tab';
+import ValueBetsTab from '../components/v2/value-bets-tab';
+const TAB_ORDER=[9,10,0,1,2,3,4,5,6,7,8];
+const cfc=c=>c>=65?'hi':c>=50?'md':'lo';
 const B=['Form','H2H','Stats','Injury','News','Motivation','Weather','Shadow','Fatigue','Risk'];
 const C=['FRM','H2H','STA','INJ','NWS','MOT','WTH','SHD','FAT','RSK'];
 const T=[{n:1,t:'BANKER',k:2,lo:3,hi:3.2,s:20,c:8},{n:2,t:'BALANCED',k:3,lo:3.2,hi:3.5,s:20,c:8},{n:3,t:'BALANCED',k:2,lo:3.5,hi:3.7,s:15,c:8},{n:4,t:'VALUE',k:3,lo:3.7,hi:3.9,s:15,c:9},{n:5,t:'VALUE',k:2,lo:3.9,hi:4,s:10,c:9}];
@@ -10,7 +14,7 @@ const PITCH={Clear:'Good',Rain:'Wet',Snow:'Frozen',Heat:'Dry',Wind:'Good',Fog:'D
 const MOT={'MUST WIN':'100/100 +25% BOOST','MUST NOT LOSE':'80/100','NORMAL':'50/100','NOTHING':'10/100 -20% DANGER','DERBY':'95/100 form ignored'};
 const BASE=[['Arsenal','Brentford','Premier League','London','Saka','Wissa'],['Man City','Everton','Premier League','Manchester','Haaland','Calvert-Lewin'],['Liverpool','Fulham','Premier League','Liverpool','Salah','Jimenez'],['Real Madrid','Getafe','La Liga','Madrid','Mbappe','Mayoral'],['Barcelona','Sevilla','La Liga','Barcelona','Yamal','Romero'],['Bayern','Mainz','Bundesliga','Munich','Kane','Burkardt'],['Leverkusen','Augsburg','Bundesliga','Leverkusen','Schick','Gregoritsch'],['Inter','Torino','Serie A','Milan','Lautaro','Zapata'],['Napoli','Udinese','Serie A','Naples','Lukaku','Lucca'],['PSG','Nantes','Ligue 1','Paris','Dembele','Simon'],['Dortmund','Celtic','Champions League','Dortmund','Guirassy','Kyogo'],['Atletico','Porto','Champions League','Madrid','Griezmann','Samu']];
 const DC=['Day 1 Monday: Paper only. Any warning signs?','Day 2: Check 1 injury on Google','Day 3: Must-Win + Weather correct?','Day 4: Did you panic?','Day 5: Did you listen to the Trap?','Day 6: Check lineups at 12:00','Day 7: Sunday 23:00 auto-decision'];
-const TABS=["Today's 5 Tickets",'Injury Room','Weather Room','Shadow Room','Test Tracker','AI Brain - Lessons','My Rules','History','Bankroll'];
+const TABS=["Today's 5 Tickets",'Injury Room','Weather Room','Shadow Room','Test Tracker','AI Brain - Lessons','My Rules','History','Bankroll','Matches','Top Value Bets'];
 const INIT={seed:1,day:1,full:false,fixed:false,done7:false,bank:1000,inj:{Haaland:'DOUBTFUL',Mayoral:'OUT',Kyogo:'OUT'},trust:Object.fromEntries(B.map(b=>[b,100])),tk:null,hist:[],dd:{},lessons:[],rules:[],pause:{},block:{},alerts:[]};
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const pick=(r,a)=>a[Math.floor(r()*a.length)];
@@ -53,7 +57,7 @@ for(const k in b){const a=b[k].l.slice(-3);if(a.length===3&&a.every(x=>x==='loss
 for(const k in g)if(g[k].n>=10&&g[k].w/g[k].n<.35&&!(q.block[k]>Date.now()))q.block[k]=Date.now()+3*864e5}
 export default function App(){
 const [S,setS]=useState(null),[tab,setTab]=useState(0),[msg,setMsg]=useState(''),[inp,setInp]=useState(''),[why,setWhy]=useState('Bad Luck'),[sk,setSk]=useState({}),[rt,setRt]=useState('');
-useEffect(()=>{try{const v=localStorage.getItem('mpp');setS(v?JSON.parse(v):INIT)}catch(e){setS(INIT)}},[]);
+useEffect(()=>{try{const v=localStorage.getItem('mpp');setS(v?JSON.parse(v):INIT)}catch(e){setS(INIT)}const t=new URLSearchParams(window.location.search).get('tab');if(t==='matches')setTab(9);else if(t==='value')setTab(10)},[]);
 useEffect(()=>{if(!S)return;try{localStorage.setItem('mpp',JSON.stringify(S))}catch(e){}if(!S.tk&&!S.done7){const g=gen(S,mk(S.seed));setS(p=>({...p,tk:g}))}},[S]);
 const upd=f=>setS(p=>{const q=JSON.parse(JSON.stringify(p));f(q);return q});
 if(!S||!S.tk)return <div className="app">Loading...</div>;
@@ -100,8 +104,10 @@ const bn=P==='PAPER'?'🟡 PAPER MODE - $0 Real Money - Day '+S.day+'/3'+(S.fixe
 return <div className="app">
 <div className="bar">{S.tk.blk?'3+ players OUT - BLOCK ALL. No tickets today.':'Today: '+TK.length+' Tickets | Odds 3.00-4.00 | Stake $'+tot+' | Need 2 Wins | Council: All Passed'}{!S.tk.blk&&TK.length<5&&<div className="Y">Only {TK.length} tickets passed - I will NOT force bad tickets</div>}</div>
 <div className="top"><div>Bot Learned <b>{S.lessons.length}</b> Lessons</div><div>Bankroll <b>{m$(S.bank)}</b></div><div>Daily P/L <b className={dayPL<0?'R':'G'}>{m$(dayPL)}</b></div><div>Weekly P/L <b className={wkPL<0?'R':'G'}>{m$(wkPL)}</b></div><div style={{gridColumn:'1/3'}}>Last Lesson: {S.lessons[0]||'none yet'}</div></div>
-<div className="tabs">{TABS.map((t,i)=><button key={t} className={'tab'+(tab===i?' on':'')} onClick={()=>setTab(i)}>{t}</button>)}</div>
+<div className="tabs">{TAB_ORDER.map(i=><button key={TABS[i]} className={'tab'+(tab===i?' on':'')+(i>=9?' v2':'')} aria-pressed={tab===i} onClick={()=>setTab(i)}>{TABS[i]}</button>)}</div>
 {msg&&<div className="msg">{msg}</div>}
+{tab===9&&<MatchesTab/>}
+{tab===10&&<ValueBetsTab/>}
 {tab===0&&<>
 <div className={'ph '+P}>{bn}</div>
 {!S.full&&<div className="prog"><div style={{width:Math.min(S.day,7)/7*100+'%'}}/><span>Test Progress: Day {Math.min(S.day,7)}/7</span></div>}
@@ -115,7 +121,7 @@ return <div className="card" key={t.n}>
 {t.legs.map(l=><div className="leg" key={l.mid}><div>{l.home} v {l.away} <small>{l.lg}</small></div><div className="row"><span>{l.bet}{l.sw&&<i className="sw"> WEATHER SWITCH</i>}</span><b>{l.odds.toFixed(2)}</b></div><small>Council {l.votes.filter(Boolean).length}/10 | Weighted {l.score.toFixed(1)}</small><div className="votes">{l.votes.map((v,k)=><span key={k} className={v?'y':'n'}>{C[k]}</span>)}</div></div>)}
 <div className="row"><span>Total Odds <b>{t.odds.toFixed(2)}</b></span><span>Stake <b>{m$(st)}</b>{P==='PAPER'&&<small> (paper)</small>}</span></div>
 <div className="row"><span>Potential Win <b>{m$(st*t.odds)}</b></span><span>Profit <b className="G">{m$(st*(t.odds-1))}</b></span></div>
-<div><span className="pill">Confidence {c}%</span><span className={'pill '+(b.inj==='OK'?'G':b.inj==='WAIT'?'Y':'R')}>Injury {b.inj}</span><span className="pill">{b.mot}</span><span className="pill">{b.wx}</span><span className="pill">Shadow {b.sh}{b.sh>=90?' GOLD':''}</span><span className="pill">Need {t.need}/10</span></div>
+<div><span className={'cf '+cfc(c)}><span className="cf-l">Confidence</span><b>{c}%</b></span><span className={'pill '+(b.inj==='OK'?'G':b.inj==='WAIT'?'Y':'R')}>Injury {b.inj}</span><span className="pill">{b.mot}</span><span className="pill">{b.wx}</span><span className="pill">Shadow {b.sh}{b.sh>=90?' GOLD':''}</span><span className="pill">Need {t.need}/10</span></div>
 {lk?<div className="warn">LOCKED - 2 losses in a row. Stop for today</div>:<>
 {!t.res&&<div className="row" style={{marginTop:8}}><input type="number" inputMode="numeric" style={{width:'50%'}} placeholder={'Stake max $'+cap(S,t.n-1)} value={sk[i]??''} onChange={e=>setSk({...sk,[i]:e.target.value})}/><button className="btn" onClick={()=>setStake(i)}>Set stake</button></div>}
 <div className="btns"><button className="btn win" disabled={!!t.res} onClick={()=>setRes(i,'win')}>WIN</button><button className="btn wait" onClick={()=>say(b.inj==='WAIT'?'WAIT - doubtful player. Check lineups first':'WAIT - confirm lineups before betting')}>WAIT</button><button className="btn loss" disabled={!!t.res} onClick={()=>setRes(i,'loss')}>LOSS</button></div></>}
