@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { findMatch, matchStatus, fmtTime, confLevel, CONF_LABEL, dateKey } from '../../lib/engine';
+import { findMatch, matchStatus, fmtTime, confLevel, CONF_LABEL, dayLabel } from '../../lib/engine';
 import { useNow, Skeleton, ConfBar, StatusTag } from './shared';
 
 function Section({ title, children }) {
@@ -56,14 +56,13 @@ export default function MatchDetail({ id }) {
     );
   }
   const st = matchStatus(m, now), P = m.pred, s = P.stats;
-  const isToday = m.key === dateKey(new Date(now));
-  const hit = st.state === 'FT' ? (st.score[0] > st.score[1] ? '1' : st.score[0] < st.score[1] ? '2' : 'X') === P.picks.oneX2.key : null;
+  const hit = st.score ? (st.score[0] > st.score[1] ? '1' : st.score[0] < st.score[1] ? '2' : 'X') === P.picks.oneX2.key : null;
 
   return (
     <main className="app">
       <Link href="/?tab=matches" className="back">{'< Back to matches'}</Link>
       <header className="card hero">
-        <div className="row"><small>{m.lg}</small><small>{isToday ? 'Today' : 'Tomorrow'} · {fmtTime(m.kickoff)}</small></div>
+        <div className="row"><small>{m.lg}</small><small>{dayLabel(m.key, now)} · {fmtTime(m.kickoff)} GMT+1</small></div>
         <div className="sc">
           <div className="sc-t">{m.home}</div>
           <div className="sc-m">
@@ -124,7 +123,7 @@ export default function MatchDetail({ id }) {
           {P.h2h.list.map((g, i) => <li key={i} className="row"><small>{g.year}</small><span>{g.home} <b>{g.hg}-{g.ag}</b> {g.away}</span></li>)}
         </ul>
       </Section>
-      <p className="mu disc">Demo data generated offline. For entertainment only.</p>
+      <p className="mu disc">Real fixture and kickoff time. Form, stats and predictions are model estimates. For entertainment only.</p>
     </main>
   );
 }
